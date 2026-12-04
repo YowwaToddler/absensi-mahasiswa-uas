@@ -21,8 +21,8 @@
 
         <!-- Tab Switcher Login / Register dengan Alpine.js -->
         <div class="grid grid-cols-2 bg-zinc-950 p-1 rounded-lg border border-zinc-800 mb-6 text-xs font-medium">
-            <button @click="tab = 'login'" :class="tab === 'login' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'" class="py-2 rounded-md transition">Masuk Akun</button>
-            <button @click="tab = 'register'" :class="tab === 'register' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'" class="py-2 rounded-md transition">Daftar Dosen</button>
+            <button type="button" @click="tab = 'login'" :class="tab === 'login' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'" class="py-2 rounded-md transition">Masuk Akun</button>
+            <button type="button" @click="tab = 'register'" :class="tab === 'register' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'" class="py-2 rounded-md transition">Daftar Dosen</button>
         </div>
 
         <!-- Form Login -->
@@ -36,6 +36,11 @@
                 <input type="password" name="password" value="admin123" required class="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-lg transition">Masuk ke Workspace →</button>
+
+            <p class="text-center text-xs text-zinc-400 pt-1">
+                Belum punya akun?
+                <button type="button" @click="tab = 'register'" class="text-indigo-400 hover:text-indigo-300 font-medium underline underline-offset-2">Register</button>
+            </p>
         </form>
 
         <!-- Form Register (Sesuai Tabel users: nama_users, nidn, email, password) -->
@@ -57,6 +62,11 @@
                 <input type="password" name="password" required class="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
             <button type="submit" class="w-full py-2.5 bg-white text-zinc-950 hover:bg-zinc-200 font-medium text-sm rounded-lg transition">Daftar Sekarang</button>
+
+            <p class="text-center text-xs text-zinc-400 pt-1">
+                Sudah punya akun?
+                <button type="button" @click="tab = 'login'" class="text-indigo-400 hover:text-indigo-300 font-medium underline underline-offset-2">Login</button>
+            </p>
         </form>
     </div>
 
