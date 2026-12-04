@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Mahasiswa — AttendFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 min-h-screen flex"
+      x-data="{ search: '', openAdd: false, openEdit: false, editData: { id: '', nim: '', nama: '', tingkat: '25', nomor_kelas: '01' } }">
+
+    <aside class="w-60 bg-white border-r border-zinc-200 flex flex-col justify-between p-4 shrink-0">
+        <div>
+            <div class="flex items-center gap-2.5 px-2 py-1.5 mb-6">
+                <div class="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">A</div>
+                <span class="font-semibold text-sm tracking-tight">AttendFlow</span>
+            </div>
+            <nav class="space-y-1 text-sm">
+                <a href="/dashboard" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-zinc-600 hover:bg-zinc-100 transition">📊 Ringkasan</a>
+                <a href="/mahasiswa" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-zinc-100 text-zinc-900 font-medium">🎓 Data Mahasiswa</a>
+                <a href="/absensi" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-zinc-600 hover:bg-zinc-100 transition">✅ Input & Rekap Absensi</a>
+            </nav>
+        </div>
+        <div class="border-t border-zinc-200 pt-3 px-2 flex items-center justify-between">
+            <span class="text-xs font-medium truncate">{{ .UserName }}</span>
+            <a href="/logout" class="text-xs text-red-600 hover:underline font-medium">Keluar</a>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        <div class="max-w-6xl mx-auto space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-xl font-semibold tracking-tight">Direktori Mahasiswa</h1>
+                    <p class="text-xs text-zinc-500">Tingkat Angkatan ('23, '24, '25, '26) dan Nomor Kelas (01 s/d 05).</p>
+                </div>
+                <button @click="openAdd = true" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition">+ Tambah Mahasiswa</button>
+            </div>
+
+            <!-- Live Search Alpine.js -->
+            <div class="bg-white p-3 rounded-xl border border-zinc-200 flex items-center justify-between">
+                <input type="text" x-model="search" placeholder="Ketik NIM atau nama mahasiswa untuk mencari secara instan..."
+                       class="w-full max-w-md px-3 py-1.5 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:outline-none focus:border-indigo-500">
+                <span class="text-[11px] text-zinc-400">Live Search Alpine.js</span>
+            </div>
+
+            <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
+                            <th class="py-3 px-4 font-medium">NIM</th>
+                            <th class="py-3 px-4 font-medium">Nama Mahasiswa</th>
+                            <th class="py-3 px-4 font-medium">Tingkat (Angkatan)</th>
+                            <th class="py-3 px-4 font-medium">Nomor Kelas</th>
+                            <th class="py-3 px-4 font-medium text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200">
+                        {{ range .Mahasiswas }}
+                        <tr x-show="('{{ .NIM }} {{ .NamaMahasiswa }}').toLowerCase().includes(search.toLowerCase())" class="hover:bg-zinc-50/80">
+                            <td class="py-3 px-4 mono font-medium text-zinc-700">{{ .NIM }}</td>
+                            <td class="py-3 px-4 font-medium text-zinc-900">{{ .NamaMahasiswa }}</td>
+                            <td class="py-3 px-4"><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-[11px] font-medium">Angkatan 20{{ .Tingkat }}</span></td>
+                            <td class="py-3 px-4"><span class="px-2 py-0.5 bg-zinc-100 border border-zinc-200 rounded text-[11px] font-medium mono">Kelas {{ .NomorKelas }}</span></td>
+                            <td class="py-3 px-4 text-right space-x-2">
+                                <button @click="openEdit = true; editData = { id: '{{ .ID }}', nim: '{{ .NIM }}', nama: '{{ .NamaMahasiswa }}', tingkat: '{{ .Tingkat }}', nomor_kelas: '{{ .NomorKelas }}' }"
+                                        class="text-indigo-600 hover:underline font-medium">Edit</button>
+                                <form id="del-{{ .ID }}" action="/mahasiswa/delete/{{ .ID }}" method="POST" class="inline">
+                                    <button type="button" onclick="konfirmasiHapus('{{ .ID }}', '{{ .NamaMahasiswa }}')" class="text-red-600 hover:underline font-medium">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Tambah Mahasiswa -->
+    <div x-show="openAdd" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div @click.away="openAdd = false" class="bg-white rounded-xl border border-zinc-200 p-6 w-full max-w-md space-y-4">
+            <h3 class="text-sm font-semibold">Tambah Mahasiswa Baru</h3>
+            <form action="/mahasiswa/create" method="POST" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-zinc-500 mb-1">NIM (Angka)</label>
+                    <input type="number" name="nim" placeholder="2501009" required class="w-full px-3 py-2 border border-zinc-200 rounded-lg mono">
+                </div>
+                <div>
+                    <label class="block text-zinc-500 mb-1">Nama Mahasiswa</label>
+                    <input type="text" name="nama_mahasiswa" required class="w-full px-3 py-2 border border-zinc-200 rounded-lg">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-zinc-500 mb-1">Tingkat (Angkatan)</label>
+                        <select name="tingkat" class="w-full px-3 py-2 border border-zinc-200 rounded-lg bg-white">
+                            <option value="23">23 (2023)</option>
+                            <option value="24">24 (2024)</option>
+                            <option value="25" selected>25 (2025)</option>
+                            <option value="26">26 (2026)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-zinc-500 mb-1">Nomor Kelas (01-05)</label>
+                        <select name="nomor_kelas" class="w-full px-3 py-2 border border-zinc-200 rounded-lg bg-white mono">
+                            <option value="01">Kelas 01</option>
+                            <option value="02">Kelas 02</option>
+                            <option value="03">Kelas 03</option>
+                            <option value="04">Kelas 04</option>
+                            <option value="05">Kelas 05</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="openAdd = false" class="px-3 py-2 border border-zinc-200 rounded-lg">Batal</button>
+                    <button type="submit" class="px-3.5 py-2 bg-indigo-600 text-white rounded-lg font-medium">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Mahasiswa -->
+    <div x-show="openEdit" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div @click.away="openEdit = false" class="bg-white rounded-xl border border-zinc-200 p-6 w-full max-w-md space-y-4">
+            <h3 class="text-sm font-semibold">Edit Data Mahasiswa</h3>
+            <form :action="'/mahasiswa/update/' + editData.id" method="POST" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-zinc-500 mb-1">NIM</label>
+                    <input type="number" name="nim" x-model="editData.nim" required class="w-full px-3 py-2 border border-zinc-200 rounded-lg mono">
+                </div>
+                <div>
+                    <label class="block text-zinc-500 mb-1">Nama Mahasiswa</label>
+                    <input type="text" name="nama_mahasiswa" x-model="editData.nama" required class="w-full px-3 py-2 border border-zinc-200 rounded-lg">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-zinc-500 mb-1">Tingkat (Angkatan)</label>
+                        <select name="tingkat" x-model="editData.tingkat" class="w-full px-3 py-2 border border-zinc-200 rounded-lg bg-white">
+                            <option value="23">23 (2023)</option>
+                            <option value="24">24 (2024)</option>
+                            <option value="25">25 (2025)</option>
+                            <option value="26">26 (2026)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-zinc-500 mb-1">Nomor Kelas (01-05)</label>
+                        <select name="nomor_kelas" x-model="editData.nomor_kelas" class="w-full px-3 py-2 border border-zinc-200 rounded-lg bg-white mono">
+                            <option value="01">Kelas 01</option>
+                            <option value="02">Kelas 02</option>
+                            <option value="03">Kelas 03</option>
+                            <option value="04">Kelas 04</option>
+                            <option value="05">Kelas 05</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="openEdit = false" class="px-3 py-2 border border-zinc-200 rounded-lg">Batal</button>
+                    <button type="submit" class="px-3.5 py-2 bg-zinc-900 text-white rounded-lg font-medium">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function konfirmasiHapus(id, nama) {
+            Swal.fire({
+                title: 'Hapus Mahasiswa?',
+                text: "Data " + nama + " beserta riwayat absensinya akan dihapus.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#71717a',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('del-' + id).submit();
+                }
+            });
+        }
+    </script>
+    {{ if .Success }}
+    <script>Swal.fire({ icon: 'success', title: 'Berhasil', text: '{{ .Success }}', timer: 1800, showConfirmButton: false });</script>
+    {{ end }}
+    {{ if .Error }}
+    <script>Swal.fire({ icon: 'error', title: 'Gagal', text: '{{ .Error }}' });</script>
+    {{ end }}
+</body>
+</html>

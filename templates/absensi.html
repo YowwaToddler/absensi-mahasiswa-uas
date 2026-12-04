@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Input & Rekap Absensi — AttendFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 min-h-screen flex" x-data="absensiApp()">
+
+    <aside class="w-60 bg-white border-r border-zinc-200 flex flex-col justify-between p-4 shrink-0">
+        <div>
+            <div class="flex items-center gap-2.5 px-2 py-1.5 mb-6">
+                <div class="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">A</div>
+                <span class="font-semibold text-sm tracking-tight">AttendFlow</span>
+            </div>
+            <nav class="space-y-1 text-sm">
+                <a href="/dashboard" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-zinc-600 hover:bg-zinc-100 transition">📊 Ringkasan</a>
+                <a href="/mahasiswa" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-zinc-600 hover:bg-zinc-100 transition">🎓 Data Mahasiswa</a>
+                <a href="/absensi" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-zinc-100 text-zinc-900 font-medium">✅ Input & Rekap Absensi</a>
+            </nav>
+        </div>
+        <div class="border-t border-zinc-200 pt-3 px-2 flex items-center justify-between">
+            <span class="text-xs font-medium truncate">{{ .UserName }}</span>
+            <a href="/logout" class="text-xs text-red-600 hover:underline font-medium">Keluar</a>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8 overflow-y-auto">
+        <div class="max-w-6xl mx-auto space-y-6">
+
+            <!-- Filter Tingkat (23-26), Nomor Kelas (01-05), & Tanggal -->
+            <div class="bg-white p-4 rounded-xl border border-zinc-200 flex flex-wrap items-end justify-between gap-4">
+                <form action="/absensi" method="GET" class="flex flex-wrap items-end gap-3 text-xs">
+                    <div>
+                        <label class="block text-zinc-500 mb-1 font-medium">Tingkat (Angkatan)</label>
+                        <select name="tingkat" class="px-3 py-2 border border-zinc-200 rounded-lg bg-white">
+                            <option value="23" {{ if eq .Tingkat "23" }}selected{{ end }}>Angkatan '23</option>
+                            <option value="24" {{ if eq .Tingkat "24" }}selected{{ end }}>Angkatan '24</option>
+                            <option value="25" {{ if eq .Tingkat "25" }}selected{{ end }}>Angkatan '25</option>
+                            <option value="26" {{ if eq .Tingkat "26" }}selected{{ end }}>Angkatan '26</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-zinc-500 mb-1 font-medium">Nomor Kelas (01-05)</label>
+                        <select name="nomor_kelas" class="px-3 py-2 border border-zinc-200 rounded-lg bg-white mono">
+                            <option value="01" {{ if eq .NomorKelas "01" }}selected{{ end }}>Kelas 01</option>
+                            <option value="02" {{ if eq .NomorKelas "02" }}selected{{ end }}>Kelas 02</option>
+                            <option value="03" {{ if eq .NomorKelas "03" }}selected{{ end }}>Kelas 03</option>
+                            <option value="04" {{ if eq .NomorKelas "04" }}selected{{ end }}>Kelas 04</option>
+                            <option value="05" {{ if eq .NomorKelas "05" }}selected{{ end }}>Kelas 05</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-zinc-500 mb-1 font-medium">Tanggal</label>
+                        <input type="date" name="tanggal" value="{{ .Tanggal }}" class="px-3 py-2 border border-zinc-200 rounded-lg bg-white">
+                    </div>
+                    <button type="submit" class="px-4 py-2 bg-zinc-900 text-white rounded-lg font-medium">Tampilkan Mahasiswa</button>
+                </form>
+
+                <button type="button" @click="tandaiSemuaHadir()"
+                        class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg transition">
+                    ✓ Tandai Semua Hadir
+                </button>
+            </div>
+
+            <!-- Form Input Absensi -->
+            <form action="/absensi/submit" method="POST" class="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+                <input type="hidden" name="tingkat" value="{{ .Tingkat }}">
+                <input type="hidden" name="nomor_kelas" value="{{ .NomorKelas }}">
+                <input type="hidden" name="tanggal" value="{{ .Tanggal }}">
+
+                <div class="px-5 py-3.5 border-b border-zinc-200 flex justify-between items-center bg-zinc-50/50">
+                    <h2 class="text-sm font-semibold">Lembar Absensi — Angkatan '{{ .Tingkat }} Kelas {{ .NomorKelas }}</h2>
+                    <span class="text-xs text-zinc-500 mono">Tanggal: {{ .Tanggal }}</span>
+                </div>
+
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-zinc-200 text-zinc-500 bg-zinc-50">
+                            <th class="py-3 px-4 font-medium">NIM</th>
+                            <th class="py-3 px-4 font-medium">Nama Mahasiswa</th>
+                            <th class="py-3 px-4 font-medium">Tingkat / Kelas</th>
+                            <th class="py-3 px-4 font-medium">Keterangan (`Hadir`, `Izin`, `Sakit`, `Alfa`)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200">
+                        {{ range $i, $mhs := .Mahasiswas }}
+                        <tr class="hover:bg-zinc-50/60">
+                            <td class="py-3 px-4 mono text-zinc-600">
+                                {{ $mhs.NIM }}
+                                <input type="hidden" name="mahasiswa_id[]" value="{{ $mhs.ID }}">
+                            </td>
+                            <td class="py-3 px-4 font-medium text-zinc-900">{{ $mhs.NamaMahasiswa }}</td>
+                            <td class="py-3 px-4 text-zinc-500">'{{ $mhs.Tingkat }} — Kelas {{ $mhs.NomorKelas }}</td>
+                            <td class="py-3 px-4">
+                                <div class="inline-flex rounded-lg border border-zinc-200 p-0.5 bg-zinc-100 gap-1">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="keterangan_{{ $mhs.ID }}" value="Hadir" class="peer sr-only status-hadir" checked>
+                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium block peer-checked:bg-emerald-600 peer-checked:text-white text-zinc-600">Hadir</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="keterangan_{{ $mhs.ID }}" value="Izin" class="peer sr-only">
+                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium block peer-checked:bg-blue-600 peer-checked:text-white text-zinc-600">Izin</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="keterangan_{{ $mhs.ID }}" value="Sakit" class="peer sr-only">
+                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium block peer-checked:bg-amber-500 peer-checked:text-white text-zinc-600">Sakit</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="keterangan_{{ $mhs.ID }}" value="Alfa" class="peer sr-only">
+                                        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium block peer-checked:bg-red-600 peer-checked:text-white text-zinc-600">Alfa</span>
+                                    </label>
+                                </div>
+                            </td>
+                        </tr>
+                        {{ else }}
+                        <tr>
+                            <td colspan="4" class="py-6 text-center text-zinc-400">Tidak ada mahasiswa di Angkatan '{{ .Tingkat }} Kelas {{ .NomorKelas }}.</td>
+                        </tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+
+                <div class="p-4 bg-zinc-50 border-t border-zinc-200 flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition">
+                        💾 Simpan Absensi
+                    </button>
+                </div>
+            </form>
+
+            <!-- Tabel Rekapitulasi dengan Waktu DATETIME -->
+            <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-zinc-200">
+                    <h3 class="text-sm font-semibold">Rekap Tersimpan (Angkatan '{{ .Tingkat }} Kelas {{ .NomorKelas }} — {{ .Tanggal }})</h3>
+                </div>
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
+                            <th class="py-2.5 px-4 font-medium">NIM</th>
+                            <th class="py-2.5 px-4 font-medium">Nama Mahasiswa</th>
+                            <th class="py-2.5 px-4 font-medium">Waktu Simpan (`datetime`)</th>
+                            <th class="py-2.5 px-4 font-medium">Keterangan</th>
+                            <th class="py-2.5 px-4 font-medium">Dicatat Oleh (`user_id`)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200">
+                        {{ range .RekapList }}
+                        <tr>
+                            <td class="py-2.5 px-4 mono">{{ .Mahasiswa.NIM }}</td>
+                            <td class="py-2.5 px-4 font-medium">{{ .Mahasiswa.NamaMahasiswa }}</td>
+                            <td class="py-2.5 px-4 mono text-zinc-500">{{ .Tanggal.Format "02 Jan 2006 15:04:05" }}</td>
+                            <td class="py-2.5 px-4">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium
+                                    {{ if eq .Keterangan "Hadir" }}bg-emerald-50 text-emerald-700 border border-emerald-200{{ end }}
+                                    {{ if eq .Keterangan "Izin" }}bg-blue-50 text-blue-700 border border-blue-200{{ end }}
+                                    {{ if eq .Keterangan "Sakit" }}bg-amber-50 text-amber-700 border border-amber-200{{ end }}
+                                    {{ if eq .Keterangan "Alfa" }}bg-red-50 text-red-700 border border-red-200{{ end }}">
+                                    {{ .Keterangan }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-4 text-zinc-500">{{ .User.NamaUser }}</td>
+                        </tr>
+                        {{ else }}
+                        <tr>
+                            <td colspan="5" class="py-6 text-center text-zinc-400">Belum ada absensi tersimpan pada filter ini.</td>
+                        </tr>
+                        {{ end }}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function absensiApp() {
+            return {
+                tandaiSemuaHadir() {
+                    document.querySelectorAll('.status-hadir').forEach(radio => {
+                        radio.checked = true;
+                    });
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Semua Ditandai Hadir',
+                        timer: 1400,
+                        showConfirmButton: false
+                    });
+                }
+            }
+        }
+    </script>
+    {{ if .Success }}
+    <script>Swal.fire({ icon: 'success', title: 'Tersimpan!', text: '{{ .Success }}', timer: 1800, showConfirmButton: false });</script>
+    {{ end }}
+</body>
+</html>
