@@ -44,11 +44,11 @@ func SeedData() {
 	fmt.Println("Mengisi data awal otomatis (Seeder)...")
 
 	
-	hash, _ := bcrypt.GenerateFromPassword([]byte("widang123"), bcrypt.DefaultCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
 	admin := models.User{
-		NamaUser: "Widang Mutaqqin S.Kom,  M.Kom",
+		NamaUser: "min admin kuh",
 		NIDN:     112233,
-		Email:    "widangmutaqqin@kampus.ac.id",
+		Email:    "admin@kampus.ac.id",
 		Password: string(hash),
 	}
 	DB.Create(&admin)
