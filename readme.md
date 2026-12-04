@@ -40,8 +40,8 @@ Dikembangkan untuk memenuhi kebutuhan autentikasi dosen, manajemen data mahasisw
 4. **Migrasi & Seeder Otomatis**
 
    Saat aplikasi dijalankan pertama kali, GORM akan melakukan *auto-migrate* untuk tabel `users`, `mahasiswa`, dan `absensi` beserta data *seeder* awal:
-   - **Email:** `widangmutaqqin@kampus.ac.id`
-   - **Password:** `widang123`
+   - **Email:** `admin@kampus.ac.id`
+   - **Password:** `admin123`
 
 5. **Jalankan Server**
 
