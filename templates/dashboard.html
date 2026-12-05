@@ -5,144 +5,184 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard — AttendFlow</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        };
+
+        (function () {
+            const saved = localStorage.getItem('attendflow_theme');
+            const dark = saved ? saved === 'dark' : true;
+            document.documentElement.classList.toggle('dark', dark);
+        })();
+
+        window.toggleAttendFlowTheme = function () {
+            const nextDark = !document.documentElement.classList.contains('dark');
+            document.documentElement.classList.toggle('dark', nextDark);
+            localStorage.setItem('attendflow_theme', nextDark ? 'dark' : 'light');
+            window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: nextDark } }));
+            return nextDark;
+        };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
         .mono { font-family: 'JetBrains Mono', monospace; }
+        [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="bg-zinc-50 text-zinc-900 min-h-screen flex">
+<body x-data="{ isDark: document.documentElement.classList.contains('dark') }"
+      @theme-changed.window="isDark = $event.detail.isDark"
+      class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen flex antialiased transition-colors duration-200 selection:bg-indigo-500/30 selection:text-indigo-200">
 
-    <!-- Sidebar Navigasi -->
-    <aside class="w-60 bg-white border-r border-zinc-200 flex flex-col justify-between p-4 shrink-0">
-        <div>
-            <div class="flex items-center gap-2.5 px-2 py-1.5 mb-6">
-                <div class="w-6 h-6 rounded bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">A</div>
-                <span class="font-semibold text-sm tracking-tight">AttendFlow</span>
-            </div>
-            <nav class="space-y-1 text-sm">
-                <a href="/dashboard" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-zinc-100 text-zinc-900 font-medium">Ringkasan</a>
-                <a href="/mahasiswa" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-zinc-600 hover:bg-zinc-100 transition">Data Mahasiswa</a>
-                <a href="/absensi" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-zinc-600 hover:bg-zinc-100 transition">Input & Rekap Absensi</a>
-            </nav>
-        </div>
-        <div class="border-t border-zinc-200 pt-3 px-2 flex items-center justify-between">
-            <div class="truncate">
-                <p class="text-xs font-medium text-zinc-900 truncate">{{ .UserName }}</p>
-                <p class="text-[11px] text-zinc-500">Dosen Pengampu</p>
-            </div>
-            <a href="/logout" class="text-xs text-red-600 hover:underline font-medium">Keluar</a>
-        </div>
-    </aside>
+    {{ template "sidebar.html" . }}
 
     <!-- Konten Utama -->
-    <main class="flex-1 p-8 overflow-y-auto">
+    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
         <div class="max-w-6xl mx-auto space-y-6">
-            <div class="flex items-center justify-between">
+            <!-- Header Halaman -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-zinc-200 dark:border-zinc-800/70">
                 <div>
-                    <h1 class="text-xl font-semibold tracking-tight">Dashboard Presensi Prodi</h1>
-                    <p class="text-xs text-zinc-500">Terhubung ke MySQL Laragon (Relasi 3 Tabel: <span class="mono">users</span>, <span class="mono">mahasiswa</span>, <span class="mono">absensi</span>).</p>
+                    <h1 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">Dashboard Presensi Prodi</h1>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        Selamat Datang, <span class="text-zinc-800 dark:text-zinc-100 font-medium">{{ .UserName }}</span>
+                    </p>
                 </div>
-                <a href="/absensi" class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition">+ Input Absensi</a>
+                <a href="/absensi"
+                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg shadow-sm shadow-indigo-600/20 transition-colors shrink-0">
+                    <span>+ Input Absensi</span>
+                </a>
             </div>
 
             <!-- Kartu Statistik -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="bg-white p-5 rounded-xl border border-zinc-200">
-                    <p class="text-xs text-zinc-500 font-medium">Total Mahasiswa</p>
-                    <p class="text-2xl font-semibold mt-1 mono">{{ .TotalMhs }}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-zinc-900/80 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700/80 transition-colors shadow-2xs">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Total Mahasiswa</p>
+                    <p class="text-2xl font-semibold mt-2 mono text-zinc-900 dark:text-white">{{ .TotalMhs }}</p>
                 </div>
-                <div class="bg-white p-5 rounded-xl border border-zinc-200">
-                    <p class="text-xs text-zinc-500 font-medium">Total Dosen (Users)</p>
-                    <p class="text-2xl font-semibold mt-1 mono">{{ .TotalUser }}</p>
+                <div class="bg-white dark:bg-zinc-900/80 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700/80 transition-colors shadow-2xs">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Total Dosen (Users)</p>
+                    <p class="text-2xl font-semibold mt-2 mono text-zinc-900 dark:text-white">{{ .TotalUser }}</p>
                 </div>
-                <div class="bg-white p-5 rounded-xl border border-zinc-200">
-                    <p class="text-xs text-zinc-500 font-medium">Total Record Absensi</p>
-                    <p class="text-2xl font-semibold mt-1 mono">{{ .TotalAbsensi }}</p>
+                <div class="bg-white dark:bg-zinc-900/80 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700/80 transition-colors shadow-2xs">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Total Record Absensi</p>
+                    <p class="text-2xl font-semibold mt-2 mono text-zinc-900 dark:text-white">{{ .TotalAbsensi }}</p>
                 </div>
-                <div class="bg-white p-5 rounded-xl border border-zinc-200">
-                    <p class="text-xs text-zinc-500 font-medium">Total Status Hadir</p>
-                    <p class="text-2xl font-semibold mt-1 mono text-emerald-600">{{ .Hadir }}</p>
+                <div class="bg-white dark:bg-zinc-900/80 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700/80 transition-colors shadow-2xs">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Total Status Hadir</p>
+                    <p class="text-2xl font-semibold mt-2 mono text-emerald-600 dark:text-emerald-400">{{ .Hadir }}</p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Grafik & Log Absensi -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Grafik Chart.js -->
-                <div class="bg-white p-5 rounded-xl border border-zinc-200">
-                    <h2 class="text-sm font-semibold mb-4">Statistik Keterangan</h2>
-                    <canvas id="absensiChart" height="220"></canvas>
+                <div class="bg-white dark:bg-zinc-900/80 p-5 rounded-xl border border-zinc-200 dark:border-zinc-800/80 flex flex-col justify-between shadow-2xs">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Statistik Keterangan</h2>
+                        <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mono">Live Data</span>
+                    </div>
+                    <div class="relative flex items-center justify-center my-auto">
+                        <canvas id="absensiChart" height="220"></canvas>
+                    </div>
                 </div>
 
                 <!-- Tabel Log Terbaru dengan Format DATETIME -->
-                <div class="md:col-span-2 bg-white rounded-xl border border-zinc-200 overflow-hidden">
-                    <div class="px-5 py-4 border-b border-zinc-200 flex justify-between items-center">
-                        <h2 class="text-sm font-semibold">Log Absensi Terbaru (DATETIME)</h2>
-                        <a href="/absensi" class="text-xs text-indigo-600 hover:underline">Buka Lembar Absensi →</a>
+                <div class="lg:col-span-2 bg-white dark:bg-zinc-900/80 rounded-xl border border-zinc-200 dark:border-zinc-800/80 overflow-hidden flex flex-col shadow-2xs">
+                    <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800/80 flex justify-between items-center">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Log Absensi Terbaru (DATETIME)</h2>
+                        <a href="/absensi" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+                            Buka Lembar Absensi →
+                        </a>
                     </div>
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
-                                <th class="py-2.5 px-4 font-medium">Nama Mahasiswa</th>
-                                <th class="py-2.5 px-4 font-medium">Tingkat / Kelas</th>
-                                <th class="py-2.5 px-4 font-medium">Waktu (`datetime`)</th>
-                                <th class="py-2.5 px-4 font-medium">Keterangan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-zinc-200">
-                            {{ range .RecentAbsensi }}
-                            <tr>
-                                <td class="py-2.5 px-4 font-medium">{{ .Mahasiswa.NamaMahasiswa }}</td>
-                                <td class="py-2.5 px-4 text-zinc-500">Angkatan '{{ .Mahasiswa.Tingkat }} — Kelas {{ .Mahasiswa.NomorKelas }}</td>
-                                <td class="py-2.5 px-4 mono text-zinc-500">{{ .Tanggal.Format "02 Jan 2006 15:04:05" }}</td>
-                                <td class="py-2.5 px-4">
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium
-                                        {{ if eq .Keterangan "Hadir" }}bg-emerald-50 text-emerald-700 border border-emerald-200{{ end }}
-                                        {{ if eq .Keterangan "Izin" }}bg-blue-50 text-blue-700 border border-blue-200{{ end }}
-                                        {{ if eq .Keterangan "Sakit" }}bg-amber-50 text-amber-700 border border-amber-200{{ end }}
-                                        {{ if eq .Keterangan "Alfa" }}bg-red-50 text-red-700 border border-red-200{{ end }}">
-                                        {{ .Keterangan }}
-                                    </span>
-                                </td>
-                            </tr>
-                            {{ else }}
-                            <tr>
-                                <td colspan="4" class="py-8 text-center text-zinc-400">Belum ada data absensi tercatat.</td>
-                            </tr>
-                            {{ end }}
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-50 dark:bg-zinc-950/50 text-zinc-500 dark:text-zinc-400">
+                                    <th class="py-3 px-4 font-medium">Nama Mahasiswa</th>
+                                    <th class="py-3 px-4 font-medium">Tingkat / Kelas</th>
+                                    <th class="py-3 px-4 font-medium">Waktu (<span class="mono">datetime</span>)</th>
+                                    <th class="py-3 px-4 font-medium">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800/60">
+                                {{ range .RecentAbsensi }}
+                                <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors">
+                                    <td class="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100">{{ .Mahasiswa.NamaMahasiswa }}</td>
+                                    <td class="py-3 px-4 text-zinc-500 dark:text-zinc-400">Angkatan '{{ .Mahasiswa.Tingkat }} — Kelas {{ .Mahasiswa.NomorKelas }}</td>
+                                    <td class="py-3 px-4 mono text-zinc-500 dark:text-zinc-400 whitespace-nowrap">{{ .Tanggal.Format "02 Jan 2006 15:04:05" }}</td>
+                                    <td class="py-3 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium
+                                            {{ if eq .Keterangan "Hadir" }}bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/25{{ end }}
+                                            {{ if eq .Keterangan "Izin" }}bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/25{{ end }}
+                                            {{ if eq .Keterangan "Sakit" }}bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25{{ end }}
+                                            {{ if eq .Keterangan "Alfa" }}bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/25{{ end }}">
+                                            {{ .Keterangan }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {{ else }}
+                                <tr>
+                                    <td colspan="4" class="py-10 text-center text-zinc-400 dark:text-zinc-500">Belum ada data absensi tercatat.</td>
+                                </tr>
+                                {{ end }}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
 
-  <script>
-    const ctx = document.getElementById('absensiChart').getContext('2d');
-    const dataAbsensi = [
-        Number("{{ .Hadir }}"),
-        Number("{{ .Izin }}"),
-        Number("{{ .Sakit }}"),
-        Number("{{ .Alfa }}")
-    ];
+    <script>
+        let absensiChartInstance = null;
 
-    new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-            labels: ['Hadir', 'Izin', 'Sakit', 'Alfa'],
-            datasets: [{
-                data: dataAbsensi,
-                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            plugins: {
-                legend: { position: 'bottom' }
-            },
-            cutout: '70%'
+        function renderAbsensiChart(isDark) {
+            const ctx = document.getElementById('absensiChart').getContext('2d');
+            const dataAbsensi = [
+                Number("{{ .Hadir }}"),
+                Number("{{ .Izin }}"),
+                Number("{{ .Sakit }}"),
+                Number("{{ .Alfa }}")
+            ];
+
+            if (absensiChartInstance) {
+                absensiChartInstance.destroy();
+            }
+
+            absensiChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hadir', 'Izin', 'Sakit', 'Alfa'],
+                    datasets: [{
+                        data: dataAbsensi,
+                        backgroundColor: ['#10b981', '#38bdf8', '#f59e0b', '#ef4444'],
+                        borderColor: isDark ? '#18181b' : '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: isDark ? '#a1a1aa' : '#52525b',
+                                boxWidth: 10,
+                                padding: 16,
+                                font: { family: 'Inter', size: 11 }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
         }
-    });
-</script>
+
+        renderAbsensiChart(document.documentElement.classList.contains('dark'));
+        window.addEventListener('theme-changed', (e) => renderAbsensiChart(e.detail.isDark));
+    </script>
 </body>
 </html>
